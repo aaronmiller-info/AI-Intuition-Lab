@@ -1,13 +1,14 @@
 import { Presence } from "@convex-dev/presence";
 import { v } from "convex/values";
 import { components, internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import {
   env,
   internalMutation,
   mutation,
   query,
   type MutationCtx,
+  type QueryCtx,
 } from "./_generated/server";
 import { ACTIVITIES, ROOM_TABLES } from "./activities/registry";
 import {
@@ -24,7 +25,7 @@ import {
 import { randomNickname } from "./lib/nicknames";
 
 const presence = new Presence(components.presence);
-const HEARTBEAT_MS = 10_000;
+const HEARTBEAT_MS = 5_000;
 
 /** No vowels, so a code never spells anything. No letters that look alike. */
 const CODE_LETTERS = "BCDFGHJKMNPQRSTVWXZ";
@@ -32,22 +33,16 @@ const CODE_LETTERS = "BCDFGHJKMNPQRSTVWXZ";
 export const hostArgs = { code: v.string(), hostKey: v.string() };
 export const studentArgs = { code: v.string(), token: v.string() };
 
-function onThisComputer(): boolean {
-  // eslint-disable-next-line @convex-dev/no-process-env -- Convex sets this one itself.
-  return /^http:\/\/(127\.0\.0\.1|localhost)\b/.test(process.env.CONVEX_CLOUD_URL ?? "");
-}
-
-/** Rooms on this computer are open to anyone at it. Anywhere else needs the passcode. */
-export const needsPasscode = query({
-  args: {},
-  handler: async () => !onThisComputer() || env.TEACHER_PASSCODE !== undefined,
-});
+/** Long enough that guessing isn't practical. A shorter one is treated as not set. */
+const MIN_PASSCODE = 16;
 
 export const create = mutation({
-  args: { hostKey: v.string(), passcode: v.optional(v.string()) },
+  args: { hostKey: v.string(), passcode: v.string() },
   handler: async (ctx, { hostKey, passcode }) => {
     if (hostKey.length < 32) fail("bad-input", "The host key is too short.");
-    if (env.TEACHER_PASSCODE ? passcode !== env.TEACHER_PASSCODE : !onThisComputer()) {
+    // Always required, even on a laptop: phones on the same Wi-Fi can reach this backend too.
+    const expected = env.TEACHER_PASSCODE ?? "";
+    if (expected.length < MIN_PASSCODE || passcode !== expected) {
       fail("bad-passcode", "That passcode didn't work.");
     }
     let code: string;
@@ -76,12 +71,16 @@ export const view = query({
   },
 });
 
+/** Everyone whose phone is connected right now. */
+export async function onlineIds(ctx: QueryCtx | MutationCtx, room: Doc<"rooms">): Promise<Set<string>> {
+  return new Set((await presence.listRoom(ctx, room._id, true, MAX_ROOM)).map((p) => p.userId));
+}
+
 export const headcount = query({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
     const room = await findRoom(ctx, code);
-    if (!room) return 0;
-    return (await presence.listRoom(ctx, room._id, true, MAX_ROOM)).length;
+    return room ? (await onlineIds(ctx, room)).size : 0;
   },
 });
 
@@ -112,18 +111,15 @@ export const join = mutation({
     if (token.length < 32) fail("bad-input", "The join token is too short.");
     const existing = await findParticipant(ctx, room, token);
     if (existing) return { nickname: existing.nickname };
+    const others = await ctx.db
+      .query("participants")
+      .withIndex("by_room_and_token", (q) => q.eq("roomId", room._id))
+      .take(MAX_ROOM);
+    if (others.length >= MAX_ROOM) fail("room-full", "This room is full.");
 
+    const taken = new Set(others.map((p) => p.nickname));
     let nickname = randomNickname();
-    for (let tries = 0; tries < 20; tries++) {
-      const taken = await ctx.db
-        .query("participants")
-        .withIndex("by_room_and_nickname", (q) =>
-          q.eq("roomId", room._id).eq("nickname", nickname),
-        )
-        .first();
-      if (!taken) break;
-      nickname = randomNickname();
-    }
+    for (let tries = 0; tries < 20 && taken.has(nickname); tries++) nickname = randomNickname();
     await ctx.db.insert("participants", {
       roomId: room._id,
       tokenHash: await sha256(token),
@@ -155,6 +151,9 @@ export const leave = mutation({
     await presence.disconnect(ctx, sessionToken);
   },
 });
+
+/** Countdowns are set by the server's clock. Each screen asks once, to learn how far off its own clock is. */
+export const clock = mutation({ args: {}, handler: async () => Date.now() });
 
 export const showActivity = mutation({
   args: { ...hostArgs, activity: v.union(v.string(), v.null()) },

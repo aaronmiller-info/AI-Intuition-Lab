@@ -30,6 +30,9 @@ import type { DataModel } from "./dataModel.js";
 type Env = {
   readonly CONVEX_CLOUD_URL: string;
   readonly CONVEX_SITE_URL: string;
+  readonly GROUPING_API_KEY: string | undefined;
+  readonly GROUPING_BASE_URL: string | undefined;
+  readonly GROUPING_MODEL: string | undefined;
   readonly TEACHER_PASSCODE: string | undefined;
 };
 

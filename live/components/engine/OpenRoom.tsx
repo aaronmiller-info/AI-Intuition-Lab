@@ -1,17 +1,26 @@
 "use client";
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect } from "react";
 import { api } from "@/convex/_generated/api";
-import { hostKeyName, randomKey, store, useAct } from "./client";
+import { hostKeyName, randomKey, store, useAct, useStored } from "./client";
+
+const PASSCODE = "lab-live:passcode";
 
 export function OpenRoom() {
   const router = useRouter();
   const create = useMutation(api.rooms.create);
-  const needsPasscode = useQuery(api.rooms.needsPasscode);
-  const [passcode, setPasscode] = useState("");
+  const saved = useStored(PASSCODE);
   const { act, busy, error } = useAct();
+
+  // `npm run class` opens this page with the passcode after the #, which browsers never send over the network.
+  useEffect(() => {
+    const given = location.hash.match(/^#passcode=(\w+)$/)?.[1];
+    if (!given) return;
+    store(PASSCODE, given);
+    history.replaceState(null, "", location.pathname);
+  }, []);
 
   return (
     <main className="phone">
@@ -19,9 +28,12 @@ export function OpenRoom() {
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
+          const typed = new FormData(e.currentTarget).get("passcode");
+          const passcode = String(typed ?? saved ?? "");
           void act(async () => {
             const hostKey = randomKey();
-            const { code } = await create({ hostKey, passcode: passcode || undefined });
+            const { code } = await create({ hostKey, passcode });
+            store(PASSCODE, passcode);
             store(hostKeyName(code), hostKey);
             router.push(`/host/${code}`);
           });
@@ -29,19 +41,19 @@ export function OpenRoom() {
       >
         <h1>Open a room</h1>
         <p>Only this browser will be able to run it.</p>
-        {needsPasscode && (
+        {(saved === null || error) && (
           <>
             <label htmlFor="passcode">Teacher passcode</label>
             <input
               id="passcode"
               type="password"
+              name="passcode"
               className="field"
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
+              required
             />
           </>
         )}
-        <button className="btn primary big" disabled={busy || needsPasscode === undefined}>Open a room</button>
+        <button className="btn primary big" disabled={busy || saved === undefined}>Open a room</button>
         {error && <p className="error" role="alert">{error}</p>}
       </form>
     </main>

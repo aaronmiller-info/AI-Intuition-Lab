@@ -10,6 +10,8 @@ export const engineTables = {
     activity: v.union(v.string(), v.null()),
     /** Each activity keeps its own phase, so the host can leave one and come back. */
     phases: v.record(v.string(), v.string()),
+    /** Show new student questions to the room without the host allowing each one. */
+    autoAllow: v.optional(v.boolean()),
   }).index("by_code", ["code"]),
 
   participants: defineTable({
@@ -18,6 +20,5 @@ export const engineTables = {
     tokenHash: v.string(),
     nickname: v.string(),
   })
-    .index("by_room_and_token", ["roomId", "tokenHash"])
-    .index("by_room_and_nickname", ["roomId", "nickname"]),
+    .index("by_room_and_token", ["roomId", "tokenHash"]),
 };

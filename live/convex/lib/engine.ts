@@ -19,6 +19,7 @@ export type ErrorCode =
   | "no-room"
   | "not-host"
   | "not-joined"
+  | "room-full"
   | "wrong-phase"
   | "bad-input"
   | "bad-passcode";

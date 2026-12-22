@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/start.ts --dev",
     "class": "node scripts/start.ts",
+    "convex": "CONVEX_AGENT_MODE=anonymous convex",
     "precompute": "node scripts/precompute.ts",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p convex",
     "lint": "eslint convex",

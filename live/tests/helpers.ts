@@ -3,10 +3,11 @@ import { convexTest } from "convex-test";
 import { api } from "../convex/_generated/api";
 import schema from "../convex/schema";
 
+export const PASSCODE = "a-long-test-passcode";
 const modules = import.meta.glob("../convex/**/*.*s");
 
 export function setup() {
-  process.env.CONVEX_CLOUD_URL = "http://127.0.0.1:3210";
+  process.env.TEACHER_PASSCODE = PASSCODE;
   const t = convexTest(schema, modules);
   presence.register(t);
   return t;
@@ -15,7 +16,7 @@ export function setup() {
 export type T = ReturnType<typeof setup>;
 
 export async function openRoom(t: T, key = "h".repeat(40)) {
-  const { code } = await t.mutation(api.rooms.create, { hostKey: key });
+  const { code } = await t.mutation(api.rooms.create, { hostKey: key, passcode: PASSCODE });
   return { code, hostKey: key };
 }
 

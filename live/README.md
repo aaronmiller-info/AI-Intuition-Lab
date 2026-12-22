@@ -12,9 +12,9 @@ npm install
 npm run class
 ```
 
-Then open <http://localhost:3000/host> on that computer. Phones on the same Wi-Fi join by scanning the code on the projector page. Everything runs on that computer: `npm run class` starts a local Convex backend and never touches a cloud project.
+The host page opens by itself, at `localhost:3000/host`. Phones on the same Wi-Fi join by scanning the code on the projector page. Everything runs on that computer: `npm run class` starts a local Convex backend and never touches a cloud project.
 
-Open the host page at `localhost`, not at the Wi-Fi address. Some browser features only work there.
+Use the host page at `localhost`, not at the Wi-Fi address. Some browser features only work there. A room can only be opened with the teacher passcode, which `npm run class` makes and hands to your browser.
 
 For someone working alone: <http://localhost:3000/learn>.
 
@@ -42,10 +42,32 @@ With `npm run class` running in another window:
 node scripts/simulate/be-the-model.ts
 ```
 
+Swap in `check.ts` to rehearse Check, and `solo-model.ts` or `solo-check.ts` for the solo pages.
+
+## Sorting answers in Check
+
+Check works without any AI service: the teacher sees every answer in a list. To have answers sorted into groups, point the backend at any service with an OpenAI-style address:
+
+```bash
+npm run convex -- env set GROUPING_BASE_URL https://example.com/v1
+```
+
+```bash
+npm run convex -- env set GROUPING_MODEL model-name
+```
+
+If the service needs a key, set `GROUPING_API_KEY` by running the command below and typing the key when asked. Don't put it on the command line or in a file here.
+
+```bash
+npm run convex -- env set GROUPING_API_KEY
+```
+
+The question, the teacher's note and the text of the answers go to that service. Nicknames don't. To see how well a model sorts, set the same three names in your shell and run `node scripts/simulate/sorting.ts`. It uses 31 made-up answers and lists the ones that landed in the wrong group.
+
 ## The language model
 
 Be the Model compares the class with a real model, Qwen2.5 0.5B (Apache 2.0). It runs inside the browser, so there is no key and no cost. The opening sentences have saved results from the same model. Any other sentence needs the live model, a 480 MB download the first time. After changing an opening sentence, run `npm run precompute`.
 
 ## Before putting it on the internet
 
-Set `TEACHER_PASSCODE` on the Convex deployment. Without it, nobody can open a room there.
+Set `TEACHER_PASSCODE` on the Convex deployment, 16 characters or more. Without it, nobody can open a room there.

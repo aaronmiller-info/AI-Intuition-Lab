@@ -1,5 +1,5 @@
 /** Shared pieces for rehearsing a class against the local backend. */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { ConvexClient } from "convex/browser";
 import { chromium, type Browser, type Page } from "playwright";
@@ -69,9 +69,10 @@ export async function openBrowser(): Promise<Browser> {
 /** Opens a room through the real host page, plus the projector window beside it. */
 export async function openRoom(browser: Browser) {
   const laptop = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  laptop.setDefaultTimeout(12_000);
   const host = await laptop.newPage();
   watch(host, "host");
-  await host.goto(`${SITE}/host`);
+  await host.goto(`${SITE}/host#passcode=${readFileSync(".convex/teacher-passcode", "utf8").trim()}`);
   await host.getByRole("button", { name: "Open a room" }).click();
   await host.waitForURL(/\/host\/[A-Z]{4}$/);
   const code = host.url().slice(-4);
@@ -85,6 +86,7 @@ export async function openRoom(browser: Browser) {
 
 export async function openPhone(browser: Browser, path: string): Promise<Page> {
   const context = await browser.newContext({ viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  context.setDefaultTimeout(12_000);
   const page = await context.newPage();
   watch(page, "phone");
   await page.goto(SITE + path);
@@ -120,4 +122,11 @@ export async function checkA11y(page: Page, name: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   check(violations.length === 0, `${name} passes the accessibility scan`);
   for (const v of violations) console.log(`     ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+/** The button a student needs must be on screen without scrolling, and not under the bottom bar. */
+export async function checkReachable(page: Page, button: string) {
+  const box = (await page.getByRole("button", { name: button }).boundingBox())!;
+  const bar = (await page.locator(".student-bar").boundingBox())!;
+  check(box.y + box.height <= bar.y, `"${button}" is on screen without scrolling (${Math.round(bar.y - box.y - box.height)}px to spare)`);
 }

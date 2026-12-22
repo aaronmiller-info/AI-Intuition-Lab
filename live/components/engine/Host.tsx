@@ -7,6 +7,7 @@ import { useState } from "react";
 import { ModelProvider } from "@/components/activities/be-the-model/ModelProvider";
 import { ACTIVITY_VIEWS, viewsFor } from "@/components/activities/registry";
 import { api } from "@/convex/_generated/api";
+import { HostRail } from "./HostRail";
 import { hostKeyName, store, useAct, useStored, type HostAuth } from "./client";
 
 export function Host({ code }: { code: string }) {
@@ -59,6 +60,7 @@ function HostRoom({ auth }: { auth: HostAuth }) {
         <EndRoom auth={auth} />
       </header>
       {error && <p className="error" role="alert">{error}</p>}
+      <div className="host-columns">
       {views ? (
         <views.Host auth={auth} />
       ) : (
@@ -67,6 +69,8 @@ function HostRoom({ auth }: { auth: HostAuth }) {
           <p>Open the projector window, drag it to the projector, and make it full screen. Keep this window to yourself.</p>
         </section>
       )}
+      <HostRail auth={auth} />
+      </div>
     </main>
   );
 }

@@ -9,7 +9,11 @@
  */
 
 import type * as activities_beTheModel from "../activities/beTheModel.js";
+import type * as activities_check from "../activities/check.js";
 import type * as activities_registry from "../activities/registry.js";
+import type * as backchannel from "../backchannel.js";
+import type * as grouping_adapter from "../grouping/adapter.js";
+import type * as grouping_prompt from "../grouping/prompt.js";
 import type * as lib_engine from "../lib/engine.js";
 import type * as lib_nicknames from "../lib/nicknames.js";
 import type * as rooms from "../rooms.js";
@@ -22,7 +26,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "activities/beTheModel": typeof activities_beTheModel;
+  "activities/check": typeof activities_check;
   "activities/registry": typeof activities_registry;
+  backchannel: typeof backchannel;
+  "grouping/adapter": typeof grouping_adapter;
+  "grouping/prompt": typeof grouping_prompt;
   "lib/engine": typeof lib_engine;
   "lib/nicknames": typeof lib_nicknames;
   rooms: typeof rooms;

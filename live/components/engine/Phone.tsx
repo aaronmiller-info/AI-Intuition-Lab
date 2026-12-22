@@ -4,10 +4,11 @@ import { useConvexConnectionState, useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useEffect } from "react";
 import { viewsFor } from "@/components/activities/registry";
+import { StudentBar } from "./StudentBar";
 import { api } from "@/convex/_generated/api";
 import { randomKey, store, tokenName, useStored, type StudentAuth } from "./client";
 
-const HEARTBEAT_MS = 10_000;
+const HEARTBEAT_MS = 5_000;
 
 /** A phone's identity is a random token in its own storage. No account and no name. */
 function usePhone(code: string): StudentAuth | null {
@@ -85,7 +86,9 @@ export function Phone({ code }: { code: string }) {
       {hasEverConnected && !isWebSocketConnected && (
         <p className="offline" role="status">Reconnecting. Your answer is safe.</p>
       )}
-      {views ? <views.Phone auth={auth} /> : <h1>You&apos;re in. Look up.</h1>}
+      <StudentBar auth={auth}>
+        {views ? <views.Phone auth={auth} /> : <h1>You&apos;re in. Look up.</h1>}
+      </StudentBar>
     </main>
   );
 }

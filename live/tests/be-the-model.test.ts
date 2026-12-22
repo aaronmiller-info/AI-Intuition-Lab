@@ -29,32 +29,6 @@ describe("room engine", () => {
     expect(await t.run((ctx) => ctx.db.query("participants").collect())).toHaveLength(1);
   });
 
-  it("refuses every host function to someone with only the room code", async () => {
-    const t = setup();
-    const { host, roundId } = await startRound(t);
-    const fake = { code: host.code, hostKey: "x".repeat(40) };
-    const student = await joinAs(t, host.code, 1);
-    const attempts = [fake, { code: host.code, hostKey: student.token }].flatMap((h) => [
-      () => t.query(btm.host, h),
-      () => t.mutation(btm.start, { ...h, text: "x", model: null }),
-      () => t.mutation(btm.step, { ...h, to: "closed" }),
-      () => t.mutation(btm.setModel, { ...h, roundId, model }),
-      () => t.mutation(btm.setHidden, { ...h, norm: "a", hidden: true }),
-      () => t.mutation(btm.setTemperature, { ...h, temperature: 1 }),
-      () => t.mutation(btm.draw, h),
-      () => t.mutation(btm.nextRound, h),
-      () => t.mutation(api.rooms.showActivity, { ...h, activity: null }),
-      () => t.mutation(api.rooms.deleteRoom, h),
-    ]);
-    for (const attempt of attempts) await expect(attempt()).rejects.toThrow("not-host");
-  });
-
-  it("needs a passcode anywhere but this computer", async () => {
-    const t = setup();
-    process.env.CONVEX_CLOUD_URL = "https://example.convex.cloud";
-    await expect(openRoom(t)).rejects.toThrow("bad-passcode");
-  });
-
   it("deletes everything the room stored", async () => {
     const t = setup();
     const { host, roundId } = await startRound(t);

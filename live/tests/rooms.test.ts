@@ -118,6 +118,35 @@ describe("questions and I'm lost", () => {
     expect(JSON.stringify(await t.query(back.phone, c))).not.toContain("participantId");
   });
 
+  it("keep a question hidden when the host marks it answered without ever showing it", async () => {
+    const t = setup();
+    const host = await openRoom(t);
+    const [a, b] = [await joinAs(t, host.code, "a"), await joinAs(t, host.code, "b")];
+    await t.mutation(back.ask, { ...a, text: "Hidden" });
+    const id = (await t.query(back.host, host)).waiting[0]!.id;
+    await t.mutation(back.setStatus, { ...host, questionId: id, status: "answered" });
+    expect((await t.query(back.phone, b)).questions).toEqual([]);
+    await t.mutation(back.setStatus, { ...host, questionId: id, status: "answered" });
+    expect((await t.query(back.phone, b)).questions).toEqual([]);
+    await t.mutation(back.setStatus, { ...host, questionId: id, status: "open" });
+    await t.mutation(back.setStatus, { ...host, questionId: id, status: "answered" });
+    expect((await t.query(back.phone, b)).questions).toHaveLength(1);
+  });
+
+  it("stop one phone from flooding the list, even when questions show right away", async () => {
+    const t = setup();
+    const host = await openRoom(t);
+    const [a, b] = [await joinAs(t, host.code, "a"), await joinAs(t, host.code, "b")];
+    await t.mutation(back.ask, { ...a, text: "Q0" });
+    await t.mutation(back.setAutoAllow, { ...host, on: true });
+    for (let i = 1; i < 5; i++) await t.mutation(back.ask, { ...a, text: `Q${i}` });
+    await expect(t.mutation(back.ask, { ...a, text: "Q5" })).rejects.toThrow("waiting");
+    await t.mutation(back.ask, { ...b, text: "Mine" });
+    const { open } = await t.query(back.host, host);
+    await t.mutation(back.setStatus, { ...host, questionId: open.find((q) => q.text === "Q0")!.id, status: "answered" });
+    await t.mutation(back.ask, { ...a, text: "Q5" });
+  });
+
   it("look the same to the student whether a question is waiting or kept private", async () => {
     const t = setup();
     const host = await openRoom(t);

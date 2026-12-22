@@ -6,8 +6,8 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { fail, MAX_ROOM, requireHost, requireParticipant } from "./lib/engine";
 import { hostArgs, studentArgs } from "./rooms";
 
-/** Questions one student can have waiting. Stops one phone from flooding the list. */
-const MAX_WAITING = 5;
+/** Questions one student can have unanswered, shown or not. Stops one phone from flooding the list. */
+const MAX_UNANSWERED = 5;
 const MAX_LISTED = 100;
 
 type Status = Doc<"questions">["status"];
@@ -73,8 +73,17 @@ export const ask = mutation({
     const { room, participant } = await requireParticipant(ctx, student);
     const question = text.replace(/\s+/g, " ").trim().slice(0, MAX_QUESTION);
     if (!question) fail("bad-input", "Type a question.");
-    const mine = (await withStatus(ctx, room._id, "waiting")).filter((q) => q.participantId === participant._id);
-    if (mine.length >= MAX_WAITING) fail("bad-input", "Your other questions are still waiting. Try again soon.");
+    const mine = await Promise.all(
+      (["waiting", "open"] as const).map((status) =>
+        ctx.db
+          .query("questions")
+          .withIndex("by_room_and_participant_and_status", (q) =>
+            q.eq("roomId", room._id).eq("participantId", participant._id).eq("status", status),
+          )
+          .take(MAX_UNANSWERED),
+      ),
+    );
+    if (mine.flat().length >= MAX_UNANSWERED) fail("bad-input", "Your other questions are still waiting. Try again soon.");
     await ctx.db.insert("questions", {
       roomId: room._id,
       participantId: participant._id,
@@ -137,7 +146,10 @@ export const setStatus = mutation({
   handler: async (ctx, { questionId, status, ...host }) => {
     const room = await requireHost(ctx, host);
     const question = await ctx.db.get("questions", questionId);
-    if (question?.roomId === room._id) await ctx.db.patch("questions", questionId, { status });
+    if (question?.roomId !== room._id) return;
+    // Students see answered questions, so one they were never shown stays private.
+    const hidden = question.status === "waiting" || question.status === "private";
+    await ctx.db.patch("questions", questionId, { status: status === "answered" && hidden ? "private" : status });
   },
 });
 

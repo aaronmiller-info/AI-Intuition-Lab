@@ -10,7 +10,9 @@ export const backchannelTables = {
     /** Only "open" and "answered" questions are visible to other students. */
     status: v.union(v.literal("waiting"), v.literal("open"), v.literal("answered"), v.literal("private")),
     votes: v.number(),
-  }).index("by_room_and_status_and_votes", ["roomId", "status", "votes"]),
+  })
+    .index("by_room_and_status_and_votes", ["roomId", "status", "votes"])
+    .index("by_room_and_participant_and_status", ["roomId", "participantId", "status"]),
 
   questionVotes: defineTable({
     roomId: v.id("rooms"),

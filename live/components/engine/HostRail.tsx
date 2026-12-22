@@ -43,7 +43,7 @@ export function HostRail({ auth }: { auth: HostAuth }) {
         <>
           <h3>Only you can see these</h3>
           <ul className="questions">
-            {data.waiting.map((q) => item(q, [["open", "Show students"], ["answered", "Answered"], ["private", "Keep private"]]))}
+            {data.waiting.map((q) => item(q, [["open", "Show students"], ["private", "Keep private"]]))}
           </ul>
         </>
       )}

@@ -1,11 +1,13 @@
 import type { Activity } from "../lib/engine";
 import { beTheModel } from "./beTheModel.tables";
 import { check } from "./check.tables";
+import { trainTheNetwork } from "./trainTheNetwork.tables";
 
 /** Add an activity here, its tables in schema.ts, and its views in components/activities. */
 export const ACTIVITIES: Record<string, Activity> = {
   [beTheModel.id]: beTheModel,
   [check.id]: check,
+  [trainTheNetwork.id]: trainTheNetwork,
 };
 
 /**
@@ -21,4 +23,8 @@ export const ROOM_TABLES = {
   modelWords: "by_room",
   checkRuns: "by_room_and_number",
   checkAnswers: "by_room_and_run_and_participant",
+  netRuns: "by_room_and_number",
+  netSeats: "by_room_and_run_and_team_and_weight",
+  netHistory: "by_room_and_run",
+  netTries: "by_room_and_participant",
 } as const;

@@ -10,4 +10,9 @@ export const SOLO = [
     name: "Quick check",
     about: "Three short questions. Answer in your own words, then compare. About 5 minutes.",
   },
+  {
+    slug: "train-the-network",
+    name: "Train the network",
+    about: "Set five sliders to catch spam, then watch a machine do it. About 5 minutes.",
+  },
 ];

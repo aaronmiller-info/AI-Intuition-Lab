@@ -11,6 +11,7 @@
 import type * as activities_beTheModel from "../activities/beTheModel.js";
 import type * as activities_check from "../activities/check.js";
 import type * as activities_registry from "../activities/registry.js";
+import type * as activities_trainTheNetwork from "../activities/trainTheNetwork.js";
 import type * as backchannel from "../backchannel.js";
 import type * as grouping_adapter from "../grouping/adapter.js";
 import type * as grouping_prompt from "../grouping/prompt.js";
@@ -28,6 +29,7 @@ declare const fullApi: ApiFromModules<{
   "activities/beTheModel": typeof activities_beTheModel;
   "activities/check": typeof activities_check;
   "activities/registry": typeof activities_registry;
+  "activities/trainTheNetwork": typeof activities_trainTheNetwork;
   backchannel: typeof backchannel;
   "grouping/adapter": typeof grouping_adapter;
   "grouping/prompt": typeof grouping_prompt;

@@ -42,7 +42,7 @@ With `npm run class` running in another window:
 node scripts/simulate/be-the-model.ts
 ```
 
-Swap in `check.ts` to rehearse Check, and `solo-model.ts` or `solo-check.ts` for the solo pages.
+Swap in `check.ts` or `train-the-network.ts` to rehearse the others, and `solo-model.ts`, `solo-check.ts` or `solo-train-the-network.ts` for the solo pages.
 
 ## Sorting answers in Check
 
@@ -63,6 +63,10 @@ npm run convex -- env set GROUPING_API_KEY
 ```
 
 The question, the teacher's note and the text of the answers go to that service. Nicknames don't. To see how well a model sorts, set the same three names in your shell and run `node scripts/simulate/sorting.ts`. It uses 31 made-up answers and lists the ones that landed in the wrong group.
+
+## Train the Network
+
+The network, the scoring and the machine's training are in `shared/network.ts`, and the emails are in `content/emails.ts`. After changing an email, run `node scripts/simulate/network-tuning.ts`. It shows how well the machine does and plays a few thousand pretend teams.
 
 ## The language model
 
